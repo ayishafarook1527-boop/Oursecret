@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Our Secret ❤️</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5eee5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #493b35;
+    }
+    .login {
+      background: #fffaf4;
+      padding: 30px;
+      border-radius: 22px;
+      width: 85%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 8px 30px #cbbcae55;
+    }
+    h1 { font-size: 27px; }
+    p { color: #927e70; }
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 9px 0;
+      border: 1px solid #ddcfc1;
+      border-radius: 10px;
+      background: white;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 10px;
+      background: #806657;
+      color: white;
+      font-size: 16px;
+    }
+    #message { color: #a34d4d; }
+  </style>
+</head>
+<body>
+  <div class="login">
+    <h1>Our Secret ♡</h1>
+    <p>A little world for two.</p>
+
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <button id="loginBtn">Enter ♡</button>
+    <p id="message"></p>
+  </div>
+  <div id="chatPage" style="display:none;">
+  <h1>Our Secret ♡</h1>
+  <p>Welcome Ayisha & Balaji ❤️</p>
+  <div id="messages"></div>
+  <input id="chatInput" placeholder="Type a message...">
+  <button id="sendBtn">Send ♡</button>
+  </div>
+<script type="module">
+import { auth, db } from "./firebase.js";
+
+import {
+  signInWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+
+import {
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+const chatId = "our-secret-private-chat";
+
+const members = [
+  "5N5osekfJHds1BuPUIvn7e4P2kF3",
+  "en5JIf2a6gaonap8XhEdMOxvO8j2"
+];
+
+let currentUser = null;
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    currentUser = result.user;
+
+    const chatRef = doc(db, "chats", chatId);
+    const chatSnap = await getDoc(chatRef);
+
+    if (!chatSnap.exists()) {
+      await setDoc(chatRef, { members });
+    }
+
+    document.querySelector(".login").style.display = "none";
+    document.getElementById("chatPage").style.display = "block";
+
+    loadMessages();
+
+  } catch (error) {
+    message.textContent = "Login failed: " + error.message;
+  }
+});
+
+function loadMessages() {
+  const messagesDiv = document.getElementById("messages");
+
+  const messagesQuery = query(
+    collection(db, "chats", chatId, "messages"),
+    orderBy("createdAt", "asc")
+  );
+
+  onSnapshot(messagesQuery, (snapshot) => {
+    messagesDiv.innerHTML = "";
+
+    snapshot.forEach((item) => {
+      const data = item.data();
+      const p = document.createElement("p");
+
+      p.textContent =
+        (data.senderId === currentUser.uid ? "You: " : "Balaji: ") +
+        data.text;
+
+      messagesDiv.appendChild(p);
+    });
+  });
+}
+
+document.getElementById("sendBtn").addEventListener("click", async () => {
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+
+  if (!text || !currentUser) return;
+
+  try {
+    await addDoc(
+      collection(db, "chats", chatId, "messages"),
+      {
+        text: text,
+        senderId: currentUser.uid,
+        createdAt: serverTimestamp()
+      }
+    );
+
+    input.value = "";
+
+  } catch (error) {
+    alert("Message failed: " + error.message);
+  }
+});
+</script>
+</body>
+</html>
