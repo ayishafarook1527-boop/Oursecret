@@ -137,7 +137,9 @@ function loadMessages() {
       const p = document.createElement("p");
 
       p.textContent =
-        (data.senderId === currentUser.uid ? "You: " : "Balaji: ") +
+        (data.senderId === currentUser.uid
+  ? "You: "
+  : (currentUser.uid === members[0] ? "Balaji: " : "Ayisha: ")) +
         data.text;
 
       messagesDiv.appendChild(p);
